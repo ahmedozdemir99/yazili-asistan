@@ -41,11 +41,11 @@ async function requestModel(model, key, prompt, timeoutMs, useSearch) {
   return { text, sources };
 }
 
-export default async function handler(req, res) {
+export default async function handler(req, res, env = globalThis.process?.env ?? {}) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Bu adres yalnızca POST kabul eder." });
-  const key = String(process.env.GEMINI_API_KEY || "").trim();
-  if (!key) return res.status(503).json({ error: "Sunucu Gemini anahtarı henüz ayarlanmamış. Vercel ortam değişkenlerine GEMINI_API_KEY eklenmeli." });
+  const key = String(env.GEMINI_API_KEY || "").trim();
+  if (!key) return res.status(503).json({ error: "Sunucu Gemini anahtarı henüz ayarlanmamış. Barındırma ortam değişkenlerine GEMINI_API_KEY eklenmeli." });
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { return res.status(400).json({ error: "İstek okunamadı." }); } }
   const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
@@ -63,7 +63,7 @@ export default async function handler(req, res) {
     } catch (error) {
       lastError = error;
       if (error.status === 400 || error.status === 401 || error.status === 403) {
-        return res.status(502).json({ error: "Gemini anahtarı, proje yetkisi veya model erişimi geçersiz. Vercel'deki GEMINI_API_KEY değerini ve Google AI Studio projesini kontrol edin." });
+        return res.status(502).json({ error: "Gemini anahtarı, proje yetkisi veya model erişimi geçersiz. Barındırma ayarlarındaki GEMINI_API_KEY değerini ve Google AI Studio projesini kontrol edin." });
       }
       if (![429, 500, 502, 503, 504].includes(error.status) && error.status) break;
     }
