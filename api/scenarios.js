@@ -60,7 +60,7 @@ export default async function handler(req, res) {
       }
     }
     scenarios.sort((a,b) => Number(a.number)-Number(b.number));
-    return res.status(200).json({ scenarios, sourceUrl: finalUrl, sourceTitle: year + " " + term + " · " + source.title, message: scenarios.length ? "Resmî MEB dosyasından senaryolar otomatik getirildi." : "Resmî dosya indirildi ancak seçilen sınıf ve ders için senaryo başlığı bulunamadı; tahmin yapılmadı." });
+    return res.status(200).json({ scenarios, sourceUrl: pageUrl, sourceFileUrl: finalUrl, sourceTitle: year + " " + term + " · " + source.title, message: scenarios.length ? "Resmî MEB dosyasından senaryolar otomatik getirildi." : "Resmî dosya indirildi ancak seçilen sınıf ve ders için senaryo başlığı bulunamadı; tahmin yapılmadı." });
 
   } catch (e) { return res.status(502).json({ error: e.message || "Resmî MEB kaynakları şu anda taranamadı." }); }
 }
