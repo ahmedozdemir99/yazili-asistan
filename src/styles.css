@@ -76,3 +76,36 @@
   .field-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .panel-heading { align-items: flex-start; }
 }
+
+
+/* Physical small-screen fallback: keep the layout usable when Android browsers
+   request the desktop site and report a wide CSS viewport. */
+@media (pointer: coarse) and (max-device-width: 600px) {
+  .topbar {
+    height: auto;
+    min-height: 0;
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .brand { font-size: 16px; }
+  .account-area { width: 100%; margin: 0; justify-content: flex-start; }
+  .account-area small { text-align: left; }
+  .account-login { width: 100%; }
+  .account-login input { flex: 1 1 0; width: auto; min-width: 0; font-size: 13px; }
+  .account-login button { flex: 0 0 auto; max-width: 48%; }
+  .top-note { display: none; }
+  .layout { width: 100%; max-width: 100%; padding: 28px 14px 26px; }
+  .intro { max-width: 100%; margin-bottom: 24px; }
+  .intro h1 { font-size: clamp(34px, 9vw, 46px); }
+  .intro p { font-size: 14px; }
+  .intro-points { display: grid; gap: 8px; }
+  .workspace { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .form-panel, .result-panel { min-width: 0; padding: 18px 16px; }
+  .field-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .panel-heading { align-items: flex-start; }
+  .document, .empty { min-height: 260px; }
+  .archive { margin-top: 14px; padding: 18px 16px; }
+  .archive-open strong, .archive-open small { max-width: min(72vw, 520px); }
+}
