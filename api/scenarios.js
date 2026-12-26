@@ -53,7 +53,8 @@ export default async function handler(req, res) {
       const sheet = workbook.Sheets[sheetName];
       const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: "" });
       const text = rows.flat().map(v => String(v || "")).join(" ").toLocaleLowerCase("tr") + " " + sheetName.toLocaleLowerCase("tr");
-      if (!text.includes(gradeToken) || !branchTokens.some(t => text.includes(t))) continue;
+      const sheetGrade = (sheetName.match(/\\d+/) || [])[0] || "";
+      if (sheetGrade !== gradeToken || !branchTokens.some(t => text.includes(t))) continue;
       sourceRows.push("Çalışma sayfası: " + sheetName + "\n" + rows.map(row => row.map(v => String(v || "").trim()).filter(Boolean).join(" | ")).filter(Boolean).join("\n"));
       const matches = [...text.matchAll(/senaryo\s*(?:no\.?\s*)?[:\-]?\s*(\d{1,2})/gi), ...text.matchAll(/(\d{1,2})\s*\.?\s*senaryo/gi)];
       for (const m of matches) {
