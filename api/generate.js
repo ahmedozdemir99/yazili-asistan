@@ -27,7 +27,7 @@ async function requestModel(model, key, prompt, timeoutMs, useSearch) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      ...(useSearch ? { tools: [{ google_search: {} }, { url_context: {} }] } : {}),
+      ...(useSearch ? { tools: [{ url_context: {} }] } : {}),
       generationConfig: { temperature: 0.25, maxOutputTokens: 8192 }
     }),
     signal: AbortSignal.timeout(timeoutMs)
