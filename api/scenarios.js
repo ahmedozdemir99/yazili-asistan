@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { tableText } from "./_table.js";
 const INDEX = "https://odsgm.meb.gov.tr/www/konu-soru-dagilim-tablolari/kategori/150";
 const KNOWN_PAGES = { "2026-2027|1": "https://odsgm.meb.gov.tr/www/1donem-konu-soru-dagilim-tablolari-2026-2027/icerik/1724", "2025-2026|1": "https://odsgm.meb.gov.tr/www/1-donem-konu-soru-dagilim-tablolari-2025-2026/icerik/1474k" };
 const HOSTS = ["odsgm.meb.gov.tr", "meb.gov.tr", "meb.ai"];
@@ -6,7 +7,7 @@ function cleanText(s) { return s.replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;
 function absolute(href, base) { try { return new URL(href, base).href; } catch { return ""; } }
 function official(u) { try { const h = new URL(u).hostname.toLowerCase(); return HOSTS.some(x => h === x || h.endsWith("." + x)); } catch { return false; } }
 export default async function handler(req, res) {
-  res.setHeader("Cache-Control", "public, s-maxage=1800, stale-while-revalidate=3600");
+  res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") return res.status(405).json({ error: "Yalnızca GET kabul edilir." });
   const q = req.query || {};
   const year = String(q.year || "2026-2027").trim();
@@ -44,7 +45,7 @@ export default async function handler(req, res) {
     const contentType = (fileResponse.headers.get("content-type") || "").toLowerCase();
     if (contentType.includes("text/html")) throw new Error("MEB kısa bağlantısı dosya yerine HTML sayfası döndürdü; kaynak bağlantısı doğrulanamadı.");
     const bytes = await fileResponse.arrayBuffer();
-    const workbook = XLSX.read(Buffer.from(bytes), { type: "buffer" });
+    const workbook = XLSX.read(new Uint8Array(bytes), { type: "array" });
     const gradeToken = grade.replace(/\D/g, "");
     const isFirstWritten = /1/.test(exam) && !/2/.test(exam);
     const branchTokens = branchLower.includes("matematik") ? ["matematik"] : [branchLower];
@@ -56,7 +57,7 @@ export default async function handler(req, res) {
       const text = rows.flat().map(v => String(v || "")).join(" ").toLocaleLowerCase("tr") + " " + sheetName.toLocaleLowerCase("tr");
       const sheetGrade = (sheetName.match(/\d+/) || [])[0] || "";
       if (sheetGrade !== gradeToken || !branchTokens.some(t => text.includes(t))) continue;
-      sourceRows.push("Çalışma sayfası: " + sheetName + "\n" + rows.map(row => row.map(v => String(v || "").trim()).filter(Boolean).join(" | ")).filter(Boolean).join("\n"));
+      sourceRows.push("Çalışma sayfası: " + sheetName + "\n" + tableText(rows, sheet["!merges"]));
       const matches = [...text.matchAll(/senaryo\s*(?:no\.?\s*)?[:\-]?\s*(\d{1,2})/gi), ...text.matchAll(/(\d{1,2})\s*\.?\s*senaryo/gi)];
       for (const m of matches) {
         const number = String(Number(m[1]));
@@ -66,6 +67,7 @@ export default async function handler(req, res) {
     const pendingFirstExamGuide = isFirstWritten && /ülke geneli ortak yazılı sınav/i.test(sourceRows.join(" "));
     if (pendingFirstExamGuide) scenarios.length = 0;
     scenarios.sort((a,b) => Number(a.number)-Number(b.number));
+    res.setHeader("Cache-Control", "public, s-maxage=1800, stale-while-revalidate=3600");
     return res.status(200).json({ scenarios, sourceExcerpt: sourceRows.join("\n\n").slice(0, 18000), sourceUrl: pageUrl, sourceFileUrl: finalUrl, sourceTitle: year + " " + term + " · " + source.title, message: pendingFirstExamGuide ? "Resmî MEB tablosuna göre 1. yazılı ülke genelinde ortak sınavdır; konu-soru dağılımı sınav öncesi kılavuzla yayımlanacaktır. Bu nedenle henüz senaryo numarası yoktur." : scenarios.length ? "Resmî MEB dosyasından senaryolar otomatik getirildi." : "Resmî dosya indirildi ancak seçilen sınıf ve ders için senaryo başlığı bulunamadı; tahmin yapılmadı." });
 
   } catch (e) { return res.status(502).json({ error: e.message || "Resmî MEB kaynakları şu anda taranamadı." }); }

@@ -1,5 +1,5 @@
-const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
-const EXAM_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+const EXAM_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 const SYSTEM = [
   "Türkçe, açık, düzenli ve mesleki bir dille eğitim belgesi taslağı hazırla.",
   "Yalnızca istenen belgeye odaklan. Bilinmeyen ayrıntılar için [köşeli parantezli yer tutucu] kullan.",
@@ -81,7 +81,7 @@ export default async function handler(req, res, env = globalThis.process?.env ??
   try { const host = new URL(officialSourceUrl).hostname.toLowerCase(); hasVerifiedOfficialSource = ["odsgm.meb.gov.tr", "meb.gov.tr", "meb.ai"].some(h => host === h || host.endsWith("." + h)) || host.endsWith(".meb.k12.tr"); } catch {}
   if (!prompt || prompt.length > 6000) return res.status(400).json({ error: "Talimat boş olamaz ve 6000 karakteri aşamaz." });
   if (officialSourceExcerpt && !hasVerifiedOfficialSource) return res.status(400).json({ error: "Resmî kaynak adresi doğrulanamadı." });
-  const modelPrompt = officialSourceExcerpt ? prompt + "\n\n[DOĞRULANMIŞ RESMÎ MEB TABLO VERİSİ]\nKaynak: " + officialSourceUrl + "\nAşağıdaki satırlar resmî MEB XLSX dosyasından çıkarılmıştır. Seçilen sınıf/ders/senaryo için yalnızca bu verileri esas al; satırlarda bulunmayan soru sayısı veya kazanım uydurma.\n" + officialSourceExcerpt : prompt;
+  const modelPrompt = officialSourceExcerpt ? prompt + "\n\n[DOĞRULANMIŞ RESMÎ MEB TABLO VERİSİ]\nKaynak: " + officialSourceUrl + "\nAşağıdaki satırlar resmî MEB XLSX dosyasından çıkarılmıştır. Sütunlar | ile ayrılır ve hizalıdır, - boş hücredir; soru sayısını yalnızca seçilen sınavın seçilen senaryo sütunundan oku. Seçilen sınıf/ders/senaryo için yalnızca bu verileri esas al; satırlarda bulunmayan soru sayısı veya kazanım uydurma.\n" + officialSourceExcerpt : prompt;
 
   const started = Date.now();
   let lastError;
