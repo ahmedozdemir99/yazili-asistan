@@ -47,9 +47,6 @@ export default async function handler(req, res) {
     const workbook = XLSX.read(Buffer.from(bytes), { type: "buffer" });
     const gradeToken = grade.replace(/\D/g, "");
     const isFirstWritten = /1/.test(exam) && !/2/.test(exam);
-    if (isFirstWritten && /ülke geneli ortak yazılı sınav/i.test(sourceRows.join(" "))) {
-      return res.status(200).json({ scenarios: [], sourceExcerpt: sourceRows.join("\n\n").slice(0, 18000), sourceUrl: pageUrl, sourceFileUrl: finalUrl, sourceTitle: year + " " + term + " · " + source.title, message: "Resmî MEB tablosuna göre 1. yazılı ülke genelinde ortak sınavdır; konu-soru dağılımı sınav öncesi kılavuzla yayımlanacaktır. Bu nedenle henüz senaryo numarası yoktur." });
-    }
     const branchTokens = branchLower.includes("matematik") ? ["matematik"] : [branchLower];
     const scenarios = [];
     const sourceRows = [];
@@ -60,6 +57,7 @@ export default async function handler(req, res) {
       const sheetGrade = (sheetName.match(/\d+/) || [])[0] || "";
       if (sheetGrade !== gradeToken || !branchTokens.some(t => text.includes(t))) continue;
       sourceRows.push("Çalışma sayfası: " + sheetName + "\n" + rows.map(row => row.map(v => String(v || "").trim()).filter(Boolean).join(" | ")).filter(Boolean).join("\n"));
+      if (isFirstWritten && /ülke geneli ortak yazılı sınav/i.test(text)) return res.status(200).json({ scenarios: [], sourceExcerpt: sourceRows.join("\n\n").slice(0, 18000), sourceUrl: pageUrl, sourceFileUrl: finalUrl, sourceTitle: year + " " + term + " · " + source.title, message: "Resmî MEB tablosuna göre 1. yazılı ülke genelinde ortak sınavdır; konu-soru dağılımı sınav öncesi kılavuzla yayımlanacaktır. Bu nedenle henüz senaryo numarası yoktur." });
       const matches = [...text.matchAll(/senaryo\s*(?:no\.?\s*)?[:\-]?\s*(\d{1,2})/gi), ...text.matchAll(/(\d{1,2})\s*\.?\s*senaryo/gi)];
       for (const m of matches) {
         const number = String(Number(m[1]));
