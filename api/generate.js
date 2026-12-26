@@ -9,7 +9,8 @@ const SYSTEM = [
   "Yazılı sınav hazırlarken güncel Türkiye Yüzyılı Maarif Modeli öğretim programını ve resmî MEB/ÖDSGM/il Ölçme Değerlendirme Merkezi konu-soru dağılım tablolarını esas al.",
   "Resmî senaryo tablosu bu istekte sağlanmamışsa Google aramasından yalnızca MEB/ÖDSGM/il MEM alan adlarındaki birincil kaynakları kullan. Kaynağın tam başlığını, eğitim yılını, dönemini, sınıfını ve dersini doğrula; mümkünse orijinal XLSX/PDF dosyasına doğrudan bağlantı ver.",
   "Yazılı sınav talebinde resmî kaynak bağlantısı veya tam kaynak bilgisi yoksa sınav soruları üretme; yalnızca hangi resmî dosyanın gerektiğini belirt.",
-  "Resmî tabloya erişemiyorsan senaryo numarası, öğrenme çıktısı kodu veya soru sayısı uydurma. Sınav taslağı üretme; açıkça Resmî senaryo doğrulanamadı yaz ve öğretmenden resmî dosyayı isteme. Genel örnek sınavı resmî senaryo gibi sunma.",
+  "Resmî tabloya erişemiyorsan senaryo numarası, öğrenme çıktısı kodu veya soru sayısı uydurma. Sınav taslağı üretme; açıkça Resmî senaryo doğrulanamadı yaz ve öğretmenden resmî dosyayı veya doğrudan bağlantıyı isteme. Genel örnek sınavı resmî senaryo gibi sunma.",
+  "Google Search grounding kullanılmaz. Yalnızca kullanıcı tarafından sağlanan ve URL Context ile başarıyla alınan resmî MEB/ÖDSGM/İl MEM sayfalarını veya dosyalarını dayanak kabul et; bağlantı yoksa resmî tabloyu doğrulayamadığını bildir.",
   "Senaryo numaraları 1-10 şeklinde sabit bir liste değildir. Yalnızca ilgili sınıf, ders, dönem ve eğitim yılı için resmî tabloda gerçekten bulunan senaryo numaralarını kullan; kullanıcı tarafından belirtilen numaranın tabloda yer aldığını doğrula.",
   "Soru sayısını, konu dağılımını ve öğrenme çıktısı kodlarını seçilen resmî senaryodan aynen aktar. Soru taslağını bu tabloya birebir eşleştir; eşleşmeyen soru üretme.",
   "Ortak yazılı sınavlarda açık uçlu veya açık uçlu-kısa cevaplı soru biçimlerini kullan; çoktan seçmeli, eşleştirme ve doğru-yanlış kullanma.",
@@ -25,7 +26,7 @@ async function requestModel(model, key, prompt, timeoutMs, useSearch) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      ...(useSearch ? { tools: [{ google_search: {} }] } : {}),
+      ...(useSearch ? { tools: [{ url_context: {} }] } : {}),
       generationConfig: { temperature: 0.25, maxOutputTokens: 8192 }
     }),
     signal: AbortSignal.timeout(timeoutMs)
@@ -43,7 +44,10 @@ async function requestModel(model, key, prompt, timeoutMs, useSearch) {
   const text = parts.filter(p => !p?.thought && typeof p?.text === "string").map(p => p.text).join("").trim();
   if (!text) throw new Error("Gemini boş yanıt verdi.");
   const chunks = data?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-  const sources = [...new Map(chunks.filter(x => x?.web?.uri).map(x => [x.web.uri, { title: x.web.title || x.web.uri, uri: x.web.uri }])).values()];
+  const grounded = chunks.filter(x => x?.web?.uri).map(x => [x.web.uri, { title: x.web.title || x.web.uri, uri: x.web.uri }]);
+  const urls = data?.candidates?.[0]?.urlContextMetadata?.urlMetadata || [];
+  const contextual = urls.filter(x => x?.retrievedUrl && String(x.urlRetrievalStatus || "").includes("SUCCESS")).map(x => [x.retrievedUrl, { title: x.retrievedUrl, uri: x.retrievedUrl }]);
+  const sources = [...new Map([...grounded, ...contextual]).values()];
   return { text, sources, modelVersion: data?.modelVersion || model };
 }
 
@@ -82,7 +86,7 @@ export default async function handler(req, res, env = globalThis.process?.env ??
       }
       // A 429 is commonly project/model quota exhaustion. Trying another model on the same project
       // can help only when that model has independent capacity; do not loop or retry the same model.
-      if (error.status === 429) break;
+      if (error.status === 429 && index === MODELS.length - 1) break;
       if (![429, 500, 502, 503, 504].includes(error.status) && error.status) break;
     }
   }
