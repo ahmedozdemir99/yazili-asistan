@@ -8,7 +8,9 @@ const SYSTEM = [
   "Üretilen içeriğin resmî onaylı olmadığını ve öğretmen kontrolü gerektirdiğini belirt.",
   "Yazılı sınav hazırlarken güncel Türkiye Yüzyılı Maarif Modeli öğretim programını ve resmî MEB/ÖDSGM/il Ölçme Değerlendirme Merkezi konu-soru dağılım tablolarını esas al.",
   "Resmî senaryo tablosu bu istekte sağlanmamışsa Google aramasından yalnızca MEB/ÖDSGM/il MEM alan adlarındaki birincil kaynakları kullan. Kaynağın tam başlığını, eğitim yılını, dönemini, sınıfını ve dersini doğrula; mümkünse orijinal XLSX/PDF dosyasına doğrudan bağlantı ver.",
-  "Resmî tabloya erişemiyorsan senaryo numarası, öğrenme çıktısı kodu veya soru sayısı uydurma. Açıkça 'Resmî senaryo doğrulanamadı' yaz ve öğretmenden resmî dosyayı yüklemesini iste. Genel örnek sınavı resmî senaryo gibi sunma.",
+  "Yazılı sınav talebinde resmî kaynak bağlantısı veya tam kaynak bilgisi yoksa sınav soruları üretme; yalnızca hangi resmî dosyanın gerektiğini belirt.",
+  "Resmî tabloya erişemiyorsan senaryo numarası, öğrenme çıktısı kodu veya soru sayısı uydurma. Sınav taslağı üretme; açıkça Resmî senaryo doğrulanamadı yaz ve öğretmenden resmî dosyayı isteme. Genel örnek sınavı resmî senaryo gibi sunma.",
+  "Senaryo numaraları 1-10 şeklinde sabit bir liste değildir. Yalnızca ilgili sınıf, ders, dönem ve eğitim yılı için resmî tabloda gerçekten bulunan senaryo numaralarını kullan; kullanıcı tarafından belirtilen numaranın tabloda yer aldığını doğrula.",
   "Soru sayısını, konu dağılımını ve öğrenme çıktısı kodlarını seçilen resmî senaryodan aynen aktar. Soru taslağını bu tabloya birebir eşleştir; eşleşmeyen soru üretme.",
   "Ortak yazılı sınavlarda açık uçlu veya açık uçlu-kısa cevaplı soru biçimlerini kullan; çoktan seçmeli, eşleştirme ve doğru-yanlış kullanma.",
   "Her yazılı çıktısında dayanak ve senaryo bilgisi, belirtke tablosu, 100 puanlık sınav, gerekçeli cevap anahtarı ve toplam puanı sınavla eşleşen analitik rubrik oluştur.",
@@ -65,6 +67,13 @@ export default async function handler(req, res, env = globalThis.process?.env ??
     try {
       const isExam = /Belge türü:\s*Yazılı sınav ve soru taslağı/i.test(prompt);
       const result = await requestModel(model, key, prompt, Math.min(remaining - 1500, 28000), isExam);
+      if (isExam) {
+        const officialSources = result.sources.filter(source => /(^|\\.)meb\\.gov\\.tr$/i.test(new URL(source.uri).hostname) || /(^|\\.)meb\\.k12\\.tr$/i.test(new URL(source.uri).hostname));
+        if (officialSources.length === 0) {
+          return res.status(422).json({ code: "OFFICIAL_MEB_SOURCE_NOT_VERIFIED", error: "Bu sınıf, ders, dönem ve sınav için doğrulanabilir resmî MEB/ÖDSGM/İl MEM senaryo tablosu bulunamadı. Yanlış senaryo üretmemek için sınav oluşturulmadı. Resmî PDF/XLSX bağlantısını veya dosya bilgisini girin." });
+        }
+        return res.status(200).json({ text: result.text, sources: officialSources, model: result.modelVersion });
+      }
       return res.status(200).json({ text: result.text, sources: result.sources, model: result.modelVersion });
     } catch (error) {
       lastError = error;
