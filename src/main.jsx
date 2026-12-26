@@ -25,7 +25,7 @@ function App(){
   catch(e){setError(e.message||"Sunucuya bağlanılamadı.");}finally{setBusy(false);}
  }
  function saveDraft(){if(!answer.trim())return;const item={id:Date.now(),title:answer.split("\n").find(x=>x.trim())?.slice(0,90)||type,date:new Date().toLocaleString("tr-TR"),type,text:answer};const next=[item,...saved].slice(0,30);setSaved(next);try{localStorage.setItem("yazili-asistani-arsiv",JSON.stringify(next));setNotice("Taslak bu tarayıcıda arşivlendi.");}catch{setNotice("Tarayıcı alanı dolu; taslak arşivlenemedi.");}}
- async function copy(){try{await navigator.clipboard.writeText(answer);setNotice("Metin panoya kopyalandı.");}catch{setNotice("Kopyalama izni verilmedi.");}}
+ async function copy(){try{await navigator.clipboard.writeText(selectedDocument());setNotice(documentView==="teacher"&&isExam?"Öğretmen nüshası panoya kopyalandı.":"Metin panoya kopyalandı.");}catch{setNotice("Kopyalama izni verilmedi.");}}
  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
  function latexToHtml(raw){
   let x=String(raw).replace(/\\text\{([^{}]*)\}/g,"$1").replace(/\\mathrm\{([^{}]*)\}/g,"$1").replace(/\\mathbf\{([^{}]*)\}/g,"$1");
@@ -68,7 +68,7 @@ function renderMarkdown(raw){
 function splitExamDocument(raw){
  const source=String(raw||""),sm="[[OGRENCI_NUSHASI]]",tm="[[CEVAP_ANAHTARI_VE_RUBRIK]]";
  if(source.includes(sm)&&source.includes(tm)){const a=source.indexOf(sm)+sm.length,b=source.indexOf(tm);return{student:source.slice(a,b).trim(),teacher:source.slice(b+tm.length).trim()};}
- const lines=source.split("\\n");let cut=lines.findIndex(x=>/^#{1,3}\\s*(CEVAP ANAHTARI|CEVAPLAR|AYRINTILI ÇÖZÜMLER|ÖĞRETMEN NÜSHASI|ANALİTİK RUBRİK)/i.test(x.trim()));
+ const lines=source.split("\n");let cut=lines.findIndex(x=>/^#{1,3}\\s*(CEVAP ANAHTARI|CEVAPLAR|AYRINTILI ÇÖZÜMLER|ÖĞRETMEN NÜSHASI|ANALİTİK RUBRİK)/i.test(x.trim()));
  return cut>=0?{student:lines.slice(0,cut).join("\\n").trim(),teacher:lines.slice(cut).join("\\n").trim()}:{student:source,teacher:"Cevap anahtarı ve soru bazlı puanlama rubriği ayrı bölüm olarak üretilmedi. Taslağı yeniden oluşturun."};
 }
 function selectedDocument(){if(!isExam)return answer;const parts=splitExamDocument(answer);return documentView==="teacher"?parts.teacher:parts.student;}
@@ -99,7 +99,7 @@ function removeSaved(id){const next=saved.filter(x=>x.id!==id);setSaved(next);lo
     </section>
    </section>
    <section className="archive panel"><div className="panel-heading"><div><div className="eyebrow">BU CİHAZDA</div><h2>Son taslaklar</h2></div><span className="archive-count">{saved.length}/30</span></div>
-    {saved.length?saved.map(item=><div className="archive-row" key={item.id}><button className="archive-open" onClick={()=>{setAnswer(item.text);setType(item.type);window.scrollTo({top:document.querySelector(".result-panel").offsetTop-20,behavior:"smooth"});}}><strong>{item.title}</strong><small>{item.type} · {item.date}</small></button><button className="remove" onClick={()=>removeSaved(item.id)}>Sil</button></div>):<p className="archive-empty">Arşivlediğiniz taslaklar yalnızca bu tarayıcıda saklanır.</p>}
+    {saved.length?saved.map(item=><div className="archive-row" key={item.id}><button className="archive-open" onClick={()=>{setAnswer(item.text);setType(item.type);setDocumentView("student");window.scrollTo({top:document.querySelector(".result-panel").offsetTop-20,behavior:"smooth"});}}><strong>{item.title}</strong><small>{item.type} · {item.date}</small></button><button className="remove" onClick={()=>removeSaved(item.id)}>Sil</button></div>):<p className="archive-empty">Arşivlediğiniz taslaklar yalnızca bu tarayıcıda saklanır.</p>}
    </section>
   </main><footer>Yazılı Asistanı <span>·</span> Öğretmenin kontrolü ve son düzenlemesi esastır.</footer>
  </div>;
