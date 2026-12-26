@@ -32,3 +32,11 @@
 .document .answer-space.short{min-height:42px}.document .answer-space.long{min-height:120px}
 .document .question-rubric{border:1px solid #d9e3da;background:#f6faf6;border-radius:8px;padding:10px 12px;margin:10px 0 18px;font:12px/1.5 'DM Sans',sans-serif}
 @media print{.document .diagram{break-inside:avoid}.document table{break-inside:avoid}}
+
+
+.workspace>*{min-width:0}
+.result-panel{min-width:0;max-width:100%}
+.document{width:100%;max-width:100%;min-width:0;overflow-x:hidden;overflow-wrap:anywhere;word-break:normal}
+.document img,.document svg{max-width:100%;height:auto}
+.document p,.document li,.document td,.document th{overflow-wrap:anywhere}
+.document .answer-space{width:100%;max-width:100%;min-width:0}
