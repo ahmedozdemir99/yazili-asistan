@@ -190,3 +190,57 @@ button[aria-disabled="true"] {
     flex: 1 1 auto;
   }
 }
+
+
+/* Mobile account actions: keep the sign-out control anchored to the right. */
+@media (max-width: 560px) {
+  .topbar {
+    position: relative;
+    height: auto;
+    min-height: 132px;
+    padding: 16px 18px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 12px;
+    row-gap: 14px;
+  }
+  .brand { flex: 1 1 100%; min-width: 0; }
+  .brand-mark { width: 42px; height: 42px; }
+  .brand > span:last-child { min-width: 0; }
+  .account-area {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px 12px;
+    font-size: 12px;
+  }
+  .account-area > span {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .account-area > button {
+    flex: 0 0 auto;
+    min-width: 80px;
+    min-height: 42px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .account-area small {
+    flex: 1 0 100%;
+    width: 100%;
+    text-align: left;
+    order: 3;
+    margin-top: 0;
+  }
+  .top-note { display: none; }
+}
