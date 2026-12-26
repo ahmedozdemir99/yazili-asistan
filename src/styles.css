@@ -108,3 +108,85 @@
   .archive { margin-top: 14px; padding: 18px 16px; }
   .archive-open strong, .archive-open small { max-width: min(72vw, 520px); }
 }
+
+
+/* Consistent button sizing and alignment across the teacher workspace. */
+button {
+  box-sizing: border-box;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  vertical-align: middle;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible {
+  outline: 2px solid #6b967c;
+  outline-offset: 3px;
+}
+button:disabled,
+button[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: .58;
+}
+.account-area>button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.account-login button {
+  flex: 0 0 auto;
+  min-width: 84px;
+  white-space: nowrap;
+}
+.primary {
+  min-height: 48px;
+  padding: 12px 18px;
+  border-radius: 12px;
+}
+.starter-list button,
+.result-toolbar button {
+  min-height: 38px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+.archive-row {
+  align-items: center;
+}
+.archive-open,
+.remove {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+}
+@media (max-width: 560px), (pointer: coarse) and (max-width: 1200px) {
+  .account-area {
+    align-items: center;
+    gap: 10px;
+  }
+  .account-login {
+    align-items: center;
+    gap: 8px;
+  }
+  .account-login button {
+    min-width: 76px;
+    min-height: 40px;
+    padding: 0 12px;
+  }
+  .panel-heading {
+    align-items: center;
+  }
+  .result-toolbar {
+    align-items: stretch;
+  }
+  .result-toolbar button {
+    flex: 1 1 auto;
+  }
+}
