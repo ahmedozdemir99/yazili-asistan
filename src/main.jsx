@@ -39,7 +39,7 @@ function App(){
 }
 function inlineMarkdown(raw){
   const math=[];let x=String(raw).replace(/\$([^$\n]+)\$|\\\((.+?)\\\)/g,(_,a,b)=>{const k=math.length;math.push('<span class="math">'+latexToHtml(escapeHtml(a||b))+'</span>');return "%%MATH"+k+"%%";});
-  x=normalizeMathText(x);x=escapeHtml(x).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/__(.+?)__/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^ )]+)\)/g,'<a href="$2" target="_blank" rel="noreferrer">$1</a>');
+  x=normalizeMathText(x);x=escapeHtml(x).replace(/&lt;br\s*\/?&gt;/gi,"<br>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/__(.+?)__/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^ )]+)\)/g,'<a href="$2" target="_blank" rel="noreferrer">$1</a>');
   return x.replace(/%%MATH(\d+)%%/g,(_,i)=>math[Number(i)]||"");
  }
  function sanitizeSvg(source){
