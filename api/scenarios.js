@@ -1,4 +1,5 @@
 const INDEX = "https://odsgm.meb.gov.tr/www/konu-soru-dagilim-tablolari/kategori/150";
+const KNOWN_PAGES = { "2026-2027|1": "https://odsgm.meb.gov.tr/www/1donem-konu-soru-dagilim-tablolari-2026-2027/icerik/1724", "2025-2026|1": "https://odsgm.meb.gov.tr/www/1-donem-konu-soru-dagilim-tablolari-2025-2026/icerik/1474k" };
 const HOSTS = ["odsgm.meb.gov.tr", "meb.gov.tr", "meb.ai"];
 function cleanText(s) { return s.replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(); }
 function absolute(href, base) { try { return new URL(href, base).href; } catch { return ""; } }
@@ -16,22 +17,30 @@ export default async function handler(req, res) {
   const key = String(process.env.GEMINI_API_KEY || "").trim();
   if (!key) return res.status(503).json({ error: "Sunucu Gemini anahtarı ayarlanmamış." });
   try {
-    const listing = await fetch(INDEX, { headers: { "User-Agent": "YaziliAsistani/1.0" }, signal: AbortSignal.timeout(12000) });
-    if (!listing.ok) throw new Error("ÖDSGM konu-soru dağılım listesine erişilemedi.");
-    const html = await listing.text();
-    const entries = [...html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)].map(m => ({ url: absolute(m[1], INDEX), title: cleanText(m[2]) })).filter(x => official(x.url));
     const termNo = /2/.test(term) ? "2" : "1";
-    const entry = entries.find(x => x.title.toLocaleLowerCase("tr").includes(year) && (x.title.toLocaleLowerCase("tr").includes(termNo + ". dönem") || x.title.toLocaleLowerCase("tr").includes(termNo + ".donem")));
-    if (!entry) return res.status(404).json({ error: year + " " + term + " için ÖDSGM'de yayımlanmış resmî tablo bulunamadı. Resmî yayın bekleniyor; senaryo uydurulmadı." });
-    const page = await fetch(entry.url, { headers: { "User-Agent": "YaziliAsistani/1.0" }, signal: AbortSignal.timeout(12000) });
+    let pageUrl = KNOWN_PAGES[year + "|" + termNo] || "";
+    if (!pageUrl) {
+      const listing = await fetch(INDEX, { headers: { "User-Agent": "YaziliAsistani/1.0" }, signal: AbortSignal.timeout(12000) });
+      if (!listing.ok) throw new Error("ÖDSGM konu-soru dağılım listesine erişilemedi.");
+      const html = await listing.text();
+      const entries = [...html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)].map(m => ({ url: absolute(m[1], INDEX), title: cleanText(m[2]) })).filter(x => official(x.url));
+      const entry = entries.find(x => {
+        const t = x.title.toLocaleLowerCase("tr");
+        return t.includes(year) && (t.includes(termNo + ". dönem") || t.includes(termNo + ".donem") || t.includes(termNo + "donem"));
+      });
+      if (entry) pageUrl = entry.url;
+    }
+    if (!pageUrl) return res.status(404).json({ error: year + " " + term + " için ÖDSGM'de resmî konu-soru dağılım sayfası bulunamadı." });
+    const page = await fetch(pageUrl, { headers: { "User-Agent": "Mozilla/5.0 YaziliAsistani/1.0" }, signal: AbortSignal.timeout(15000) });
     if (!page.ok) throw new Error("Resmî tablo sayfası açılamadı.");
     const pageHtml = await page.text();
-    const links = [...pageHtml.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)].map(m => ({ url: absolute(m[1], entry.url), title: cleanText(m[2]) })).filter(x => official(x.url));
-    const wanted = branch.toLocaleLowerCase("tr").includes("matematik") && Number.parseInt(grade, 10) <= 8 ? ["ilköğretim matematik", "matematik"] : [branch.toLocaleLowerCase("tr")];
-    const source = links.find(x => wanted.some(w => x.title.toLocaleLowerCase("tr").includes(w)));
-    if (!source) return res.status(404).json({ error: "Seçilen ders için ÖDSGM sayfasında resmî dosya bağlantısı bulunamadı." });
-    const resolved = await fetch(source.url, { method: "GET", redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 YaziliAsistani/1.0" }, signal: AbortSignal.timeout(15000) });
+    const anchors = [...pageHtml.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)].map(m => ({ url: absolute(m[1], pageUrl), title: cleanText(m[2]) })).filter(x => official(x.url));
+    const wanted = branch.toLocaleLowerCase("tr").includes("matematik") && Number.parseInt(grade, 10) <= 8 ? ["ilköğretim matematik", "ilkogretim matematik"] : [branch.toLocaleLowerCase("tr")];
+    const source = anchors.find(x => wanted.some(w => x.title.toLocaleLowerCase("tr").includes(w)));
+    if (!source) return res.status(404).json({ error: "Resmî MEB sayfası bulundu ancak seçilen dersin dosya bağlantısı eşleştirilemedi." });
+    const resolved = await fetch(source.url, { method: "GET", redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 YaziliAsistani/1.0" }, signal: AbortSignal.timeout(20000) });
     const finalUrl = resolved.url || source.url;
+    if (!resolved.ok) throw new Error("MEB dosya bağlantısı açılamadı (HTTP " + resolved.status + ").");
     const modelPrompt = [
       "Bu URL, MEB/ÖDSGM'nin resmî konu-soru dağılım tablosudur: " + finalUrl,
       "URL Context ile dosyanın içeriğini incele. Sadece tabloda açıkça bulunan senaryo numaralarını çıkar.",
