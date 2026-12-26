@@ -1,5 +1,5 @@
 const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
-const EXAM_MODELS = ["gemini-2.5-flash", "gemini-3.8-flash"];
+const EXAM_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 const SYSTEM = [
   "Türkçe, açık, düzenli ve mesleki bir dille eğitim belgesi taslağı hazırla.",
   "Yalnızca istenen belgeye odaklan. Bilinmeyen ayrıntılar için [köşeli parantezli yer tutucu] kullan.",
@@ -8,10 +8,10 @@ const SYSTEM = [
   "Toplantı yapılmış veya karar alınmış gibi yazma; öneri ve taslak dilini kullan.",
   "Üretilen içeriğin resmî onaylı olmadığını ve öğretmen kontrolü gerektirdiğini belirt.",
   "Yazılı sınav hazırlarken güncel Türkiye Yüzyılı Maarif Modeli öğretim programını ve resmî MEB/ÖDSGM/il Ölçme Değerlendirme Merkezi konu-soru dağılım tablolarını esas al.",
-  "Resmî senaryo tablosu bu istekte sağlanmamışsa Google Search ile yalnızca MEB/ÖDSGM/il MEM alan adlarındaki birincil kaynakları ara. Kaynağın tam başlığını, eğitim yılını, dönemini, sınıfını ve dersini doğrula; mümkünse orijinal XLSX/PDF dosyasına doğrudan bağlantı ver.",
+  "Resmî senaryo tablosu veya doğrudan resmî bağlantı bu istekte sağlanmamışsa web araması yaptığını iddia etme. Öğretmenden ilgili MEB/ÖDSGM/İl MEM PDF/XLSX bağlantısını veya dosyasını iste.",
   "Yazılı sınav talebinde resmî kaynak bağlantısı veya tam kaynak bilgisi yoksa sınav soruları üretme; yalnızca hangi resmî dosyanın gerektiğini belirt.",
   "Resmî tabloya erişemiyorsan senaryo numarası, öğrenme çıktısı kodu veya soru sayısı uydurma. Sınav taslağı üretme; açıkça Resmî senaryo doğrulanamadı yaz ve öğretmenden resmî dosyayı veya doğrudan bağlantıyı isteme. Genel örnek sınavı resmî senaryo gibi sunma.",
-  "Arama sonucunda yalnızca resmî MEB/ÖDSGM/İl MEM kaynakları dayanak kabul edilir. Resmî kaynak bulunamazsa senaryo veya soru dağılımı uydurma.",
+  "Yalnızca URL Context ile başarıyla alınan veya kullanıcı tarafından açıkça verilen resmî MEB/ÖDSGM/İl MEM kaynaklarını dayanak kabul et. Serbest web araması yapıldığı izlenimi verme.",
   "Senaryo numaraları 1-10 şeklinde sabit bir liste değildir. Yalnızca ilgili sınıf, ders, dönem ve eğitim yılı için resmî tabloda gerçekten bulunan senaryo numaralarını kullan; kullanıcı tarafından belirtilen numaranın tabloda yer aldığını doğrula.",
   "Soru sayısını, konu dağılımını ve öğrenme çıktısı kodlarını seçilen resmî senaryodan aynen aktar. Soru taslağını bu tabloya birebir eşleştir; eşleşmeyen soru üretme.",
   "Ortak yazılı sınavlarda açık uçlu veya açık uçlu-kısa cevaplı soru biçimlerini kullan; çoktan seçmeli, eşleştirme ve doğru-yanlış kullanma.",
