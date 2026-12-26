@@ -82,7 +82,7 @@ export default async function handler(req, res, env = globalThis.process?.env ??
       }
       // A 429 is commonly project/model quota exhaustion. Trying another model on the same project
       // can help only when that model has independent capacity; do not loop or retry the same model.
-      if (error.status === 429 && index === MODELS.length - 1) break;
+      if (error.status === 429) break;
       if (![429, 500, 502, 503, 504].includes(error.status) && error.status) break;
     }
   }
@@ -91,7 +91,8 @@ export default async function handler(req, res, env = globalThis.process?.env ??
       code: "GEMINI_QUOTA_EXCEEDED",
       error: "Google Gemini kullanım sınırına ulaşıldı. Bu genellikle API projesinin model bazlı istek veya token kotasıdır; anahtarın bozuk olduğu anlamına gelmez. AI Studio > Usage ve Rate limits ekranında hangi sınırın dolduğunu kontrol edin. Kota yenilenene kadar bekleyin veya faturalandırma/plan sınırını inceleyin.",
       providerStatus: lastError.providerStatus || undefined,
-      retryAfter: lastError.retryAfter || undefined
+      retryAfter: lastError.retryAfter || undefined,
+      providerMessage: String(lastError.providerMessage || "").slice(0, 1200) || undefined
     });
   }
   return res.status(504).json({ code: "GEMINI_TEMPORARY_FAILURE", error: "Gemini şu anda yanıt veremiyor. İstek otomatik olarak sınırlı sayıda alternatif modelle denendi; biraz sonra yeniden deneyin." });
