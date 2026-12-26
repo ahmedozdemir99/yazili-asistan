@@ -26,10 +26,31 @@ function App(){
  }
  function saveDraft(){if(!answer.trim())return;const item={id:Date.now(),title:answer.split("\n").find(x=>x.trim())?.slice(0,90)||type,date:new Date().toLocaleString("tr-TR"),type,text:answer};const next=[item,...saved].slice(0,30);setSaved(next);try{localStorage.setItem("yazili-asistani-arsiv",JSON.stringify(next));setNotice("Taslak bu tarayıcıda arşivlendi.");}catch{setNotice("Tarayıcı alanı dolu; taslak arşivlenemedi.");}}
  async function copy(){try{await navigator.clipboard.writeText(answer);setNotice("Metin panoya kopyalandı.");}catch{setNotice("Kopyalama izni verilmedi.");}}
- function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
- function downloadWord(){const html='<!doctype html><html><head><meta charset="utf-8"></head><body><h2>'+escapeHtml(type)+'</h2><pre style="white-space:pre-wrap;font:12pt Times New Roman">'+escapeHtml(answer)+'</pre></body></html>';const blob=new Blob([html],{type:"application/msword"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="Yazili-Asistani-Taslak.doc";a.click();URL.revokeObjectURL(url);}
- function printDoc(){const w=window.open("","_blank");if(!w){setNotice("Açılır pencere engellendi.");return;}w.document.write('<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Belge taslağı</title><style>body{font:12pt/1.65 Times New Roman,serif;margin:2.5cm}pre{white-space:pre-wrap;font:inherit}</style></head><body><pre>'+escapeHtml(answer)+'</pre></body></html>');w.document.close();w.print();}
- function removeSaved(id){const next=saved.filter(x=>x.id!==id);setSaved(next);localStorage.setItem("yazili-asistani-arsiv",JSON.stringify(next));}
+ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+ function latexToHtml(raw){
+  let x=String(raw).replace(/\\text\{([^{}]*)\}/g,"$1").replace(/\\mathrm\{([^{}]*)\}/g,"$1").replace(/\\mathbf\{([^{}]*)\}/g,"$1");
+  for(let n=0;n<3;n++) x=x.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g,"<span class=\"fraction\"><span>$1</span><span>$2</span></span>").replace(/\\sqrt\{([^{}]*)\}/g,"√<span class=\"radicand\">$1</span>");
+  x=x.replace(/\\times|\\cdot/g,"×").replace(/\\div/g,"÷").replace(/\\leq|\\le/g,"≤").replace(/\\geq|\\ge/g,"≥").replace(/\\neq/g,"≠").replace(/\\pm/g,"±").replace(/\\approx/g,"≈").replace(/\\pi/g,"π").replace(/\\degree/g,"°").replace(/\\%/g,"%").replace(/\\,/g," ").replace(/\\;/g," ").replace(/\\!/g,"").replace(/\\left|\\right/g,"").replace(/\\[{}]/g,m=>m.slice(1));
+  x=x.replace(/\^\{([^{}]*)\}/g,"<sup>$1</sup>").replace(/_\{([^{}]*)\}/g,"<sub>$1</sub>").replace(/\^([A-Za-z0-9])/g,"<sup>$1</sup>").replace(/_([A-Za-z0-9])/g,"<sub>$1</sub>");
+  return x.replace(/\\\\/g," ");
+ }
+ function inlineMarkdown(raw){
+  const math=[];let x=String(raw).replace(/\$([^$\n]+)\$|\\\((.+?)\\\)/g,(_,a,b)=>{const k=math.length;math.push('<span class="math">'+latexToHtml(escapeHtml(a||b))+'</span>');return "%%MATH"+k+"%%";});
+  x=escapeHtml(x).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/__(.+?)__/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^ )]+)\)/g,'<a href="$2" target="_blank" rel="noreferrer">$1</a>');
+  return x.replace(/%%MATH(\d+)%%/g,(_,i)=>math[Number(i)]||"");
+ }
+ function renderMarkdown(raw){
+  const lines=String(raw).replace(/\r/g,"").split("\n");let html="",para=[],list=[],table=[];
+  const flushPara=()=>{if(para.length){html+="<p>"+para.map(inlineMarkdown).join("<br>")+"</p>";para=[];}};
+  const flushList=()=>{if(list.length){html+="<ul>"+list.map(x=>"<li>"+inlineMarkdown(x)+"</li>").join("")+"</ul>";list=[];}};
+  const flushTable=()=>{if(table.length){const rows=table.filter(x=>! /^\s*\|?\s*:?-{3,}/.test(x));if(rows.length){html+="<table><tbody>"+rows.map((r,i)=>{const cells=r.trim().replace(/^\|/,"").replace(/\|$/,"").split("|");return "<tr>"+cells.map(c=>i===0?"<th>"+inlineMarkdown(c.trim())+"</th>":"<td>"+inlineMarkdown(c.trim())+"</td>").join("")+"</tr>";}).join("")+"</tbody></table>";}table=[];}};
+  for(const line of lines){const t=line.trim();if(!t){flushPara();flushList();flushTable();continue;}if(/^\|.*\|$/.test(t)){flushPara();flushList();table.push(t);continue;}flushTable();const h=t.match(/^(#{1,4})\s+(.+)$/);if(h){flushPara();flushList();const level=Math.min(h[1].length+1,5);html+="<h"+level+">"+inlineMarkdown(h[2])+"</h"+level+">";continue;}if(/^[-*]\s+/.test(t)){flushPara();list.push(t.replace(/^[-*]\s+/,""));continue;}if(/^\d+[.)]\s+/.test(t)){flushPara();list.push(t.replace(/^\d+[.)]\s+/,""));continue;}if(/^---+$/.test(t)){flushPara();flushList();html+="<hr>";continue;}flushList();para.push(t);}
+  flushPara();flushList();flushTable();return html;
+ }
+ function documentHtml(){return '<!doctype html><html lang="tr"><head><meta charset="utf-8"><style>body{font:11pt/1.6 Arial,sans-serif;color:#222;margin:2cm}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:10pt}th,td{border:1px solid #777;padding:6px;text-align:left}th{background:#edf2ee}.math{font-family:"Cambria Math",serif;white-space:nowrap}.fraction{display:inline-flex;vertical-align:middle;flex-direction:column;text-align:center;line-height:1.05;margin:0 2px}.fraction span:first-child{border-bottom:1px solid;padding:0 3px}.fraction span:last-child{padding:1px 3px}sup,sub{font-size:.75em}</style></head><body>'+renderMarkdown(answer)+'</body></html>';}
+ function downloadWord(){const blob=new Blob([documentHtml()],{type:"application/msword"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="Yazili-Asistani-Taslak.doc";a.click();URL.revokeObjectURL(url);}
+ function printDoc(){const w=window.open("","_blank");if(!w){setNotice("Açılır pencere engellendi.");return;}w.document.write(documentHtml());w.document.close();w.focus();w.print();}
+function removeSaved(id){const next=saved.filter(x=>x.id!==id);setSaved(next);localStorage.setItem("yazili-asistani-arsiv",JSON.stringify(next));}
  return <div className="app-shell">
   <header className="topbar"><a className="brand" href="#"><span className="brand-mark">Y</span><span>Yazılı Asistanı<small>Öğretmen çalışma alanı</small></span></a><span className="top-note">MEB uyumlu sınav ve belge taslakları</span></header>
   <main className="layout">
@@ -48,7 +69,7 @@ function App(){
      <p className="privacy">Öğrenci adı, T.C. kimlik numarası, sağlık bilgisi veya başka kişisel veri girmeyin.</p>
     </form>
     <section className="panel result-panel"><div className="panel-heading"><div><div className="eyebrow">ÇALIŞMA ALANI</div><h2>Oluşturulan taslak</h2></div>{answer&&<span className="result-state">Hazır</span>}</div>
-     {answer?<><div className="result-toolbar"><button onClick={copy}>Kopyala</button><button onClick={downloadWord}>Word indir</button><button onClick={printDoc}>PDF / Yazdır</button><button onClick={saveDraft}>Arşivle</button></div><article className="document" aria-live="polite">{answer}</article></>:<div className="empty"><div className="empty-icon">✳</div><h3>Henüz bir taslak yok</h3><p>Belge türünü seçin, talimatınızı yazın ve “Taslak oluştur” düğmesine basın.</p></div>}
+     {answer?<><div className="result-toolbar"><button onClick={copy}>Kopyala</button><button onClick={downloadWord}>Word indir</button><button onClick={printDoc}>PDF / Yazdır</button><button onClick={saveDraft}>Arşivle</button></div><article className="document" aria-live="polite" dangerouslySetInnerHTML={{__html:renderMarkdown(answer)}}/></>:<div className="empty"><div className="empty-icon">✳</div><h3>Henüz bir taslak yok</h3><p>Belge türünü seçin, talimatınızı yazın ve “Taslak oluştur” düğmesine basın.</p></div>}
      {notice&&<p className="notice" role="status">{notice}</p>}{sources.length>0&&<div className="source-list"><strong>Kontrol edilen kaynaklar</strong>{sources.map((s,i)=><a key={i} href={s.uri} target="_blank" rel="noreferrer">{s.title||s.uri}</a>)}</div>}<div className="disclaimer"><strong>Hatırlatma</strong><p>Üretilen içerik çalışma taslağıdır; resmî belge veya mevzuat görüşü değildir. Güncel bilgileri resmî kaynaklardan kontrol edin.</p></div>
     </section>
    </section>
