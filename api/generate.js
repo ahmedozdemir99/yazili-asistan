@@ -68,7 +68,7 @@ export default async function handler(req, res, env = globalThis.process?.env ??
       const isExam = /Belge türü:\s*Yazılı sınav ve soru taslağı/i.test(prompt);
       const result = await requestModel(model, key, prompt, Math.min(remaining - 1500, 28000), isExam);
       if (isExam) {
-        const officialSources = result.sources.filter(source => /(^|\\.)meb\\.gov\\.tr$/i.test(new URL(source.uri).hostname) || /(^|\\.)meb\\.k12\\.tr$/i.test(new URL(source.uri).hostname));
+        const officialSources = result.sources.filter(source => /(^|\.)meb\.gov\.tr$/i.test(new URL(source.uri).hostname) || /(^|\.)meb\.k12\.tr$/i.test(new URL(source.uri).hostname));
         if (officialSources.length === 0) {
           return res.status(422).json({ code: "OFFICIAL_MEB_SOURCE_NOT_VERIFIED", error: "Bu sınıf, ders, dönem ve sınav için doğrulanabilir resmî MEB/ÖDSGM/İl MEM senaryo tablosu bulunamadı. Yanlış senaryo üretmemek için sınav oluşturulmadı. Resmî PDF/XLSX bağlantısını veya dosya bilgisini girin." });
         }
