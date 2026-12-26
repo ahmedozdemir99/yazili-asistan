@@ -1,4 +1,4 @@
-# Yazılı Asistanı
+# Öğretmen Asistanı
 
 Öğretmenler için Türkçe eğitim belgesi taslakları hazırlayan React + Vite uygulaması.
 
