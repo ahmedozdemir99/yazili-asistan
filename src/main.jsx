@@ -34,9 +34,12 @@ function App(){
   x=x.replace(/\^\{([^{}]*)\}/g,"<sup>$1</sup>").replace(/_\{([^{}]*)\}/g,"<sub>$1</sub>").replace(/\^([A-Za-z0-9])/g,"<sup>$1</sup>").replace(/_([A-Za-z0-9])/g,"<sub>$1</sub>");
   return x.replace(/\\\\/g," ");
  }
- function inlineMarkdown(raw){
+ function normalizeMathText(raw){
+ return String(raw).replace(/\\text\{([^{}]*)\}/g,"$1").replace(/\\mathrm\{([^{}]*)\}/g,"$1").replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g,"($1)/($2)").replace(/\\sqrt\{([^{}]*)\}/g,"√($1)").replace(/\\times|\\cdot/g,"×").replace(/\\div/g,"÷").replace(/\\leq|\\le/g,"≤").replace(/\\geq|\\ge/g,"≥").replace(/\\neq/g,"≠").replace(/\\pm/g,"±").replace(/\\approx/g,"≈").replace(/\\pi/g,"π").replace(/\\degree/g,"°").replace(/\\left|\\right/g,"").replace(/\\,/g," ").replace(/\\;/g," ").replace(/\\!/g,"").replace(/\\([{}])/g,"$1").replace(/\\([A-Za-z]+)/g,"$1");
+}
+function inlineMarkdown(raw){
   const math=[];let x=String(raw).replace(/\$([^$\n]+)\$|\\\((.+?)\\\)/g,(_,a,b)=>{const k=math.length;math.push('<span class="math">'+latexToHtml(escapeHtml(a||b))+'</span>');return "%%MATH"+k+"%%";});
-  x=escapeHtml(x).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/__(.+?)__/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^ )]+)\)/g,'<a href="$2" target="_blank" rel="noreferrer">$1</a>');
+  x=normalizeMathText(x);x=escapeHtml(x).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/__(.+?)__/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^ )]+)\)/g,'<a href="$2" target="_blank" rel="noreferrer">$1</a>');
   return x.replace(/%%MATH(\d+)%%/g,(_,i)=>math[Number(i)]||"");
  }
  function renderMarkdown(raw){
