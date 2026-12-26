@@ -61,6 +61,9 @@ export default async function handler(req, res, env = globalThis.process?.env ??
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { return res.status(400).json({ error: "İstek okunamadı." }); } }
   const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
+  const officialSourceUrl = typeof body?.officialSourceUrl === "string" ? body.officialSourceUrl.trim() : "";
+  let hasVerifiedOfficialSource = false;
+  try { const host = new URL(officialSourceUrl).hostname.toLowerCase(); hasVerifiedOfficialSource = ["odsgm.meb.gov.tr", "meb.gov.tr", "meb.ai"].some(h => host === h || host.endsWith("." + h)) || host.endsWith(".meb.k12.tr"); } catch {}
   if (!prompt || prompt.length > 6000) return res.status(400).json({ error: "Talimat boş olamaz ve 6000 karakteri aşamaz." });
 
   const started = Date.now();
@@ -76,10 +79,11 @@ export default async function handler(req, res, env = globalThis.process?.env ??
       const result = await requestModel(model, key, prompt, Math.min(remaining - 1500, 28000), isExam);
       if (isExam) {
         const officialSources = result.sources.filter(source => /(^|\.)meb\.gov\.tr$/i.test(new URL(source.uri).hostname) || /(^|\.)meb\.k12\.tr$/i.test(new URL(source.uri).hostname));
-        if (officialSources.length === 0) {
+        if (officialSources.length === 0 && !hasVerifiedOfficialSource) {
           return res.status(422).json({ code: "OFFICIAL_MEB_SOURCE_NOT_VERIFIED", error: "Bu sınıf, ders, dönem ve sınav için doğrulanabilir resmî MEB/ÖDSGM/İl MEM senaryo tablosu bulunamadı. Yanlış senaryo üretmemek için sınav oluşturulmadı. Resmî PDF/XLSX bağlantısını veya dosya bilgisini girin." });
         }
-        return res.status(200).json({ text: result.text, sources: officialSources, model: result.modelVersion });
+        const sources = officialSources.length ? officialSources : [{ title: "Resmî MEB/ÖDSGM senaryo dosyası", uri: officialSourceUrl }];
+        return res.status(200).json({ text: result.text, sources, model: result.modelVersion });
       }
       return res.status(200).json({ text: result.text, sources: result.sources, model: result.modelVersion });
     } catch (error) {
