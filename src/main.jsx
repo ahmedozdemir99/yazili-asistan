@@ -42,15 +42,30 @@ function inlineMarkdown(raw){
   x=normalizeMathText(x);x=escapeHtml(x).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/__(.+?)__/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^ )]+)\)/g,'<a href="$2" target="_blank" rel="noreferrer">$1</a>');
   return x.replace(/%%MATH(\d+)%%/g,(_,i)=>math[Number(i)]||"");
  }
- function renderMarkdown(raw){
-  const lines=String(raw).replace(/\r/g,"").split("\n");let html="",para=[],list=[],table=[];
+ function sanitizeSvg(source){
+  let x=String(source).replace(/<\?xml[^>]*>/gi,"").replace(/<!DOCTYPE[^>]*>/gi,"").replace(/<!--[\s\S]*?-->/g,"");
+  const tags=new Set(["svg","g","line","rect","circle","ellipse","polygon","polyline","path","text","title"]);
+  const attrs=new Set(["xmlns","viewBox","width","height","x","y","x1","y1","x2","y2","cx","cy","r","rx","ry","points","d","fill","stroke","stroke-width","font-size","text-anchor","transform","role","aria-label"]);
+  x=x.replace(/<\/?([a-zA-Z][\w:-]*)\b([^>]*)>/g,(whole,tag,rawAttrs)=>{
+    const name=tag.toLowerCase();if(!tags.has(name))return "";
+    if(whole.startsWith("</"))return "</"+name+">";
+    let clean="";rawAttrs.replace(/([:\w-]+)\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/g,(_,key,q,dq,sq,bare)=>{
+      const value=dq??sq??bare??"";if(attrs.has(key)&&!/javascript:|data:|url\s*\(/i.test(value))clean+=" "+key+'="'+value.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'"';return _;
+    });
+    return "<"+name+clean+">";
+  });
+  return x.includes("<svg")?'<div class="diagram">'+x+"</div>":"";
+}
+function renderMarkdown(raw){
+  const lines=String(raw).replace(/\r/g,"").split("\n");let html="",para=[],list=[],table=[],code=[],inCode=false,codeType="";
   const flushPara=()=>{if(para.length){html+="<p>"+para.map(inlineMarkdown).join("<br>")+"</p>";para=[];}};
   const flushList=()=>{if(list.length){html+="<ul>"+list.map(x=>"<li>"+inlineMarkdown(x)+"</li>").join("")+"</ul>";list=[];}};
   const flushTable=()=>{if(table.length){const rows=table.filter(x=>! /^\s*\|?\s*:?-{3,}/.test(x));if(rows.length){html+="<table><tbody>"+rows.map((r,i)=>{const cells=r.trim().replace(/^\|/,"").replace(/\|$/,"").split("|");return "<tr>"+cells.map(c=>i===0?"<th>"+inlineMarkdown(c.trim())+"</th>":"<td>"+inlineMarkdown(c.trim())+"</td>").join("")+"</tr>";}).join("")+"</tbody></table>";}table=[];}};
-  for(const line of lines){const t=line.trim();if(!t){flushPara();flushList();flushTable();continue;}if(/^\|.*\|$/.test(t)){flushPara();flushList();table.push(t);continue;}flushTable();const h=t.match(/^(#{1,4})\s+(.+)$/);if(h){flushPara();flushList();const level=Math.min(h[1].length+1,5);html+="<h"+level+">"+inlineMarkdown(h[2])+"</h"+level+">";continue;}if(/^[-*]\s+/.test(t)){flushPara();list.push(t.replace(/^[-*]\s+/,""));continue;}if(/^\d+[.)]\s+/.test(t)){flushPara();list.push(t.replace(/^\d+[.)]\s+/,""));continue;}if(/^---+$/.test(t)){flushPara();flushList();html+="<hr>";continue;}flushList();para.push(t);}
-  flushPara();flushList();flushTable();return html;
- }
- function documentHtml(){return '<!doctype html><html lang="tr"><head><meta charset="utf-8"><style>body{font:11pt/1.6 Arial,sans-serif;color:#222;margin:2cm}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:10pt}th,td{border:1px solid #777;padding:6px;text-align:left}th{background:#edf2ee}.math{font-family:"Cambria Math",serif;white-space:nowrap}.fraction{display:inline-flex;vertical-align:middle;flex-direction:column;text-align:center;line-height:1.05;margin:0 2px}.fraction span:first-child{border-bottom:1px solid;padding:0 3px}.fraction span:last-child{padding:1px 3px}sup,sub{font-size:.75em}</style></head><body>'+renderMarkdown(answer)+'</body></html>';}
+  const flushCode=()=>{if(codeType.toLowerCase()==="svg")html+=sanitizeSvg(code.join("\n"));else html+="<pre><code>"+escapeHtml(code.join("\n"))+"</code></pre>";code=[];codeType="";};
+  for(const line of lines){const t=line.trim();if(t.startsWith("\x60\x60\x60")){flushPara();flushList();flushTable();if(inCode){flushCode();inCode=false;}else{inCode=true;codeType=t.slice(3).trim();}continue;}if(inCode){code.push(line);continue;}if(!t){flushPara();flushList();flushTable();continue;}if(/^\|.*\|$/.test(t)){flushPara();flushList();table.push(t);continue;}flushTable();const h=t.match(/^(#{1,4})\s+(.+)$/);if(h){flushPara();flushList();const level=Math.min(h[1].length+1,5);html+="<h"+level+">"+inlineMarkdown(h[2])+"</h"+level+">";continue;}if(/^[-*]\s+/.test(t)){flushPara();list.push(t.replace(/^[-*]\s+/,""));continue;}if(/^\d+[.)]\s+/.test(t)){flushPara();list.push(t.replace(/^\d+[.)]\s+/,""));continue;}if(/^---+$/.test(t)){flushPara();flushList();html+="<hr>";continue;}flushList();para.push(t);}
+  flushPara();flushList();flushTable();if(inCode)flushCode();return html;
+}
+function documentHtml(){return '<!doctype html><html lang="tr"><head><meta charset="utf-8"><style>body{font:11pt/1.6 Arial,sans-serif;color:#222;margin:2cm}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:10pt}th,td{border:1px solid #777;padding:6px;text-align:left}th{background:#edf2ee}.math{font-family:"Cambria Math",serif;white-space:nowrap}.fraction{display:inline-flex;vertical-align:middle;flex-direction:column;text-align:center;line-height:1.05;margin:0 2px}.fraction span:first-child{border-bottom:1px solid;padding:0 3px}.fraction span:last-child{padding:1px 3px}sup,sub{font-size:.75em}</style></head><body>'+renderMarkdown(answer)+'</body></html>';}
  function downloadWord(){const blob=new Blob([documentHtml()],{type:"application/msword"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="Yazili-Asistani-Taslak.doc";a.click();URL.revokeObjectURL(url);}
  function printDoc(){const w=window.open("","_blank");if(!w){setNotice("Açılır pencere engellendi.");return;}w.document.write(documentHtml());w.document.close();w.focus();w.print();}
 function removeSaved(id){const next=saved.filter(x=>x.id!==id);setSaved(next);localStorage.setItem("yazili-asistani-arsiv",JSON.stringify(next));}
