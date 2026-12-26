@@ -18,7 +18,7 @@ function App(){
   e.preventDefault();setError("");setNotice("");
   if(!instruction.trim()){setError("Lütfen hazırlamak istediğiniz belgeyi veya talimatı yazın.");return;}
   setBusy(true);setAnswer("");setSources([]);
-  try{const r=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Taslak oluşturulamadı.");if(typeof d.text!=="string"||!d.text.trim())throw new Error("Yapay zekâ boş yanıt verdi.");setAnswer(d.text);setSources(Array.isArray(d.sources)?d.sources:[]);}
+  try{const r=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});const d=await r.json().catch(()=>({}));if(!r.ok){const details=[d.providerStatus,d.providerMessage,d.retryAfter?("Tekrar deneme süresi: "+d.retryAfter):""].filter(Boolean).join(" · ");throw new Error((d.error||"Taslak oluşturulamadı.")+(details?"\n"+details:""));}if(typeof d.text!=="string"||!d.text.trim())throw new Error("Yapay zekâ boş yanıt verdi.");setAnswer(d.text);setSources(Array.isArray(d.sources)?d.sources:[]);}
   catch(e){setError(e.message||"Sunucuya bağlanılamadı.");}finally{setBusy(false);}
  }
  function saveDraft(){if(!answer.trim())return;const item={id:Date.now(),title:answer.split("\n").find(x=>x.trim())?.slice(0,90)||type,date:new Date().toLocaleString("tr-TR"),type,text:answer};const next=[item,...saved].slice(0,30);setSaved(next);try{localStorage.setItem("yazili-asistani-arsiv",JSON.stringify(next));setNotice("Taslak bu tarayıcıda arşivlendi.");}catch{setNotice("Tarayıcı alanı dolu; taslak arşivlenemedi.");}}
