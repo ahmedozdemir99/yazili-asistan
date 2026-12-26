@@ -53,7 +53,7 @@ export default async function handler(req, res) {
       const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: "" });
       const text = rows.flat().map(v => String(v || "")).join(" ").toLocaleLowerCase("tr") + " " + sheetName.toLocaleLowerCase("tr");
       if (!text.includes(gradeToken) || !branchTokens.some(t => text.includes(t))) continue;
-      const matches = [...text.matchAll(/senaryo\s*(?:no\\.?\\s*)?[:\\-]?\\s*(\\d{1,2})/gi), ...text.matchAll(/(\\d{1,2})\\s*\\.?\\s*senaryo/gi)];
+      const matches = [...text.matchAll(/senaryo\s*(?:no\.?\s*)?[:\-]?\s*(\d{1,2})/gi), ...text.matchAll(/(\d{1,2})\s*\.?\s*senaryo/gi)];
       for (const m of matches) {
         const number = String(Number(m[1]));
         if (!scenarios.some(x => x.number === number)) scenarios.push({ number, label: "Senaryo " + number, summary: "Resmî MEB konu-soru dağılım dosyasında bulundu." });
