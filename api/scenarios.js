@@ -46,6 +46,10 @@ export default async function handler(req, res) {
     const bytes = await fileResponse.arrayBuffer();
     const workbook = XLSX.read(Buffer.from(bytes), { type: "buffer" });
     const gradeToken = grade.replace(/\D/g, "");
+    const isFirstWritten = /1/.test(exam) && !/2/.test(exam);
+    if (isFirstWritten && /ülke geneli ortak yazılı sınav/i.test(sourceRows.join(" "))) {
+      return res.status(200).json({ scenarios: [], sourceExcerpt: sourceRows.join("\n\n").slice(0, 18000), sourceUrl: pageUrl, sourceFileUrl: finalUrl, sourceTitle: year + " " + term + " · " + source.title, message: "Resmî MEB tablosuna göre 1. yazılı ülke genelinde ortak sınavdır; konu-soru dağılımı sınav öncesi kılavuzla yayımlanacaktır. Bu nedenle henüz senaryo numarası yoktur." });
+    }
     const branchTokens = branchLower.includes("matematik") ? ["matematik"] : [branchLower];
     const scenarios = [];
     const sourceRows = [];
