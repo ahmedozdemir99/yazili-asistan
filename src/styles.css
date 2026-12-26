@@ -23,3 +23,12 @@
 .document .fraction span:last-child{padding:1px 3px}
 .document sup,.document sub{font-size:.75em;line-height:0}
 @media(max-width:440px){.scenario-options{grid-template-columns:1fr}.scenario-options label{min-height:40px}.document{padding:18px 15px;font-size:13px}.document table{font-size:11px}}
+
+
+.document .diagram{margin:14px auto 20px;padding:12px;max-width:100%;text-align:center;border:1px solid #e0e8e0;border-radius:10px;background:#fff}
+.document .diagram svg{display:block;width:auto;max-width:100%;height:auto;max-height:360px;margin:auto}
+.document pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7f4;border:1px solid #e1e6df;border-radius:8px;padding:12px;font-size:11px}
+.document .answer-space{display:block;min-height:72px;margin:8px 0 18px;border-bottom:1px solid #b7c3b9;background:repeating-linear-gradient(to bottom,transparent 0,transparent 29px,#dfe5df 30px)}
+.document .answer-space.short{min-height:42px}.document .answer-space.long{min-height:120px}
+.document .question-rubric{border:1px solid #d9e3da;background:#f6faf6;border-radius:8px;padding:10px 12px;margin:10px 0 18px;font:12px/1.5 'DM Sans',sans-serif}
+@media print{.document .diagram{break-inside:avoid}.document table{break-inside:avoid}}
