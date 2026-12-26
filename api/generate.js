@@ -65,7 +65,7 @@ export default async function handler(req, res, env = globalThis.process?.env ??
 
   const started = Date.now();
   let lastError;
-  const isExamRequest = /Belge türü:\\s*Yazılı sınav ve soru taslağı/i.test(prompt);
+  const isExamRequest = /Belge türü:\s*Yazılı sınav ve soru taslağı/i.test(prompt);
   const modelList = isExamRequest ? EXAM_MODELS : MODELS;
   for (let index = 0; index < modelList.length; index++) {
     const model = modelList[index];
