@@ -68,7 +68,7 @@ export default async function handler(req, res) {
     if (pendingFirstExamGuide) scenarios.length = 0;
     scenarios.sort((a,b) => Number(a.number)-Number(b.number));
     res.setHeader("Cache-Control", "public, s-maxage=1800, stale-while-revalidate=3600");
-    return res.status(200).json({ scenarios, sourceExcerpt: sourceRows.join("\n\n").slice(0, 18000), sourceUrl: pageUrl, sourceFileUrl: finalUrl, sourceTitle: year + " " + term + " · " + source.title, message: pendingFirstExamGuide ? "Resmî MEB tablosuna göre 1. yazılı ülke genelinde ortak sınavdır; konu-soru dağılımı sınav öncesi kılavuzla yayımlanacaktır. Bu nedenle henüz senaryo numarası yoktur." : scenarios.length ? "Resmî MEB dosyasından senaryolar otomatik getirildi." : "Resmî dosya indirildi ancak seçilen sınıf ve ders için senaryo başlığı bulunamadı; tahmin yapılmadı." });
+    return res.status(200).json({ scenarios, sourceExcerpt: sourceRows.join("\n\n").slice(0, 40000), sourceUrl: pageUrl, sourceFileUrl: finalUrl, sourceTitle: year + " " + term + " · " + source.title, message: pendingFirstExamGuide ? "Resmî MEB tablosuna göre 1. yazılı ülke genelinde ortak sınavdır; konu-soru dağılımı sınav öncesi kılavuzla yayımlanacaktır. Bu nedenle henüz senaryo numarası yoktur." : scenarios.length ? "Resmî MEB dosyasından senaryolar otomatik getirildi." : "Resmî dosya indirildi ancak seçilen sınıf ve ders için senaryo başlığı bulunamadı; tahmin yapılmadı." });
 
   } catch (e) { return res.status(502).json({ error: e.message || "Resmî MEB kaynakları şu anda taranamadı." }); }
 }

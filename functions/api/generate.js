@@ -11,7 +11,7 @@ export async function onRequest({ request, env }) {
   let body = {};
   if (request.method === "POST") {
     const raw = await request.text();
-    if (raw.length > 40000) return Response.json({ error: "İstek çok uzun." }, { status: 413 });
+    if (raw.length > 120000) return Response.json({ error: "İstek çok uzun." }, { status: 413 });
     body = raw;
   }
 
