@@ -78,9 +78,8 @@
 }
 
 
-/* Physical small-screen fallback: keep the layout usable when Android browsers
-   request the desktop site and report a wide CSS viewport. */
-@media (pointer: coarse) and (max-device-width: 600px) {
+/* Physical small-screen fallback: Android desktop-site mode may report a 980px+ viewport. */
+@media (pointer: coarse) and (max-width: 1200px) {
   .topbar {
     height: auto;
     min-height: 0;
