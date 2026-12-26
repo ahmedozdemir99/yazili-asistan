@@ -11,7 +11,7 @@ const SYSTEM = [
   "Resmî senaryo tablosu veya doğrudan resmî bağlantı bu istekte sağlanmamışsa web araması yaptığını iddia etme. Öğretmenden ilgili MEB/ÖDSGM/İl MEM PDF/XLSX bağlantısını veya dosyasını iste.",
   "Yazılı sınav talebinde resmî kaynak bağlantısı veya tam kaynak bilgisi yoksa sınav soruları üretme; yalnızca hangi resmî dosyanın gerektiğini belirt.",
   "Resmî tabloya erişemiyorsan senaryo numarası, öğrenme çıktısı kodu veya soru sayısı uydurma. Sınav taslağı üretme; açıkça Resmî senaryo doğrulanamadı yaz ve öğretmenden resmî dosyayı veya doğrudan bağlantıyı isteme. Genel örnek sınavı resmî senaryo gibi sunma.",
-  "Yalnızca URL Context ile başarıyla alınan veya kullanıcı tarafından açıkça verilen resmî MEB/ÖDSGM/İl MEM kaynaklarını dayanak kabul et. Serbest web araması yapıldığı izlenimi verme.",
+  "İstek içinde [DOĞRULANMIŞ RESMÎ MEB TABLO VERİSİ] başlıklı bir bölüm varsa bu bölüm sunucunun MEB/ÖDSGM sayfasından indirdiği resmî XLSX dosyasından çıkarılmıştır; bunu birincil kaynak olarak kullan. URL Context doğrulamasının başarısız olduğunu söyleme ve öğretmenden dosyayı tekrar isteme.",
   "Senaryo numaraları 1-10 şeklinde sabit bir liste değildir. Yalnızca ilgili sınıf, ders, dönem ve eğitim yılı için resmî tabloda gerçekten bulunan senaryo numaralarını kullan; kullanıcı tarafından belirtilen numaranın tabloda yer aldığını doğrula.",
   "Soru sayısını, konu dağılımını ve öğrenme çıktısı kodlarını seçilen resmî senaryodan aynen aktar. Soru taslağını bu tabloya birebir eşleştir; eşleşmeyen soru üretme.",
   "Ortak yazılı sınavlarda açık uçlu veya açık uçlu-kısa cevaplı soru biçimlerini kullan; çoktan seçmeli, eşleştirme ve doğru-yanlış kullanma.",
@@ -62,9 +62,12 @@ export default async function handler(req, res, env = globalThis.process?.env ??
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { return res.status(400).json({ error: "İstek okunamadı." }); } }
   const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
   const officialSourceUrl = typeof body?.officialSourceUrl === "string" ? body.officialSourceUrl.trim() : "";
+  const officialSourceExcerpt = typeof body?.officialSourceExcerpt === "string" ? body.officialSourceExcerpt.trim().slice(0, 18000) : "";
   let hasVerifiedOfficialSource = false;
   try { const host = new URL(officialSourceUrl).hostname.toLowerCase(); hasVerifiedOfficialSource = ["odsgm.meb.gov.tr", "meb.gov.tr", "meb.ai"].some(h => host === h || host.endsWith("." + h)) || host.endsWith(".meb.k12.tr"); } catch {}
   if (!prompt || prompt.length > 6000) return res.status(400).json({ error: "Talimat boş olamaz ve 6000 karakteri aşamaz." });
+  if (officialSourceExcerpt && !hasVerifiedOfficialSource) return res.status(400).json({ error: "Resmî kaynak adresi doğrulanamadı." });
+  const modelPrompt = officialSourceExcerpt ? prompt + "\n\n[DOĞRULANMIŞ RESMÎ MEB TABLO VERİSİ]\nKaynak: " + officialSourceUrl + "\nAşağıdaki satırlar resmî MEB XLSX dosyasından çıkarılmıştır. Seçilen sınıf/ders/senaryo için yalnızca bu verileri esas al; satırlarda bulunmayan soru sayısı veya kazanım uydurma.\n" + officialSourceExcerpt : prompt;
 
   const started = Date.now();
   let lastError;
@@ -76,7 +79,7 @@ export default async function handler(req, res, env = globalThis.process?.env ??
     if (remaining < 3000) break;
     try {
       const isExam = /Belge türü:\s*Yazılı sınav ve soru taslağı/i.test(prompt);
-      const result = await requestModel(model, key, prompt, Math.min(remaining - 1500, 28000), isExam);
+      const result = await requestModel(model, key, modelPrompt, Math.min(remaining - 1500, 28000), isExam);
       if (isExam) {
         const officialSources = result.sources.filter(source => /(^|\.)meb\.gov\.tr$/i.test(new URL(source.uri).hostname) || /(^|\.)meb\.k12\.tr$/i.test(new URL(source.uri).hostname));
         if (officialSources.length === 0 && !hasVerifiedOfficialSource) {
