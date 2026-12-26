@@ -1,4 +1,5 @@
 const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+const EXAM_MODELS = ["gemini-2.5-flash", "gemini-3.8-flash"];
 const SYSTEM = [
   "Türkçe, açık, düzenli ve mesleki bir dille eğitim belgesi taslağı hazırla.",
   "Yalnızca istenen belgeye odaklan. Bilinmeyen ayrıntılar için [köşeli parantezli yer tutucu] kullan.",
@@ -7,10 +8,10 @@ const SYSTEM = [
   "Toplantı yapılmış veya karar alınmış gibi yazma; öneri ve taslak dilini kullan.",
   "Üretilen içeriğin resmî onaylı olmadığını ve öğretmen kontrolü gerektirdiğini belirt.",
   "Yazılı sınav hazırlarken güncel Türkiye Yüzyılı Maarif Modeli öğretim programını ve resmî MEB/ÖDSGM/il Ölçme Değerlendirme Merkezi konu-soru dağılım tablolarını esas al.",
-  "Resmî senaryo tablosu bu istekte sağlanmamışsa Google aramasından yalnızca MEB/ÖDSGM/il MEM alan adlarındaki birincil kaynakları kullan. Kaynağın tam başlığını, eğitim yılını, dönemini, sınıfını ve dersini doğrula; mümkünse orijinal XLSX/PDF dosyasına doğrudan bağlantı ver.",
+  "Resmî senaryo tablosu bu istekte sağlanmamışsa Google Search ile yalnızca MEB/ÖDSGM/il MEM alan adlarındaki birincil kaynakları ara. Kaynağın tam başlığını, eğitim yılını, dönemini, sınıfını ve dersini doğrula; mümkünse orijinal XLSX/PDF dosyasına doğrudan bağlantı ver.",
   "Yazılı sınav talebinde resmî kaynak bağlantısı veya tam kaynak bilgisi yoksa sınav soruları üretme; yalnızca hangi resmî dosyanın gerektiğini belirt.",
   "Resmî tabloya erişemiyorsan senaryo numarası, öğrenme çıktısı kodu veya soru sayısı uydurma. Sınav taslağı üretme; açıkça Resmî senaryo doğrulanamadı yaz ve öğretmenden resmî dosyayı veya doğrudan bağlantıyı isteme. Genel örnek sınavı resmî senaryo gibi sunma.",
-  "Google Search grounding kullanılmaz. Yalnızca kullanıcı tarafından sağlanan ve URL Context ile başarıyla alınan resmî MEB/ÖDSGM/İl MEM sayfalarını veya dosyalarını dayanak kabul et; bağlantı yoksa resmî tabloyu doğrulayamadığını bildir.",
+  "Arama sonucunda yalnızca resmî MEB/ÖDSGM/İl MEM kaynakları dayanak kabul edilir. Resmî kaynak bulunamazsa senaryo veya soru dağılımı uydurma.",
   "Senaryo numaraları 1-10 şeklinde sabit bir liste değildir. Yalnızca ilgili sınıf, ders, dönem ve eğitim yılı için resmî tabloda gerçekten bulunan senaryo numaralarını kullan; kullanıcı tarafından belirtilen numaranın tabloda yer aldığını doğrula.",
   "Soru sayısını, konu dağılımını ve öğrenme çıktısı kodlarını seçilen resmî senaryodan aynen aktar. Soru taslağını bu tabloya birebir eşleştir; eşleşmeyen soru üretme.",
   "Ortak yazılı sınavlarda açık uçlu veya açık uçlu-kısa cevaplı soru biçimlerini kullan; çoktan seçmeli, eşleştirme ve doğru-yanlış kullanma.",
@@ -26,7 +27,7 @@ async function requestModel(model, key, prompt, timeoutMs, useSearch) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      ...(useSearch ? { tools: [{ url_context: {} }] } : {}),
+      ...(useSearch ? { tools: [{ google_search: {} }, { url_context: {} }] } : {}),
       generationConfig: { temperature: 0.25, maxOutputTokens: 8192 }
     }),
     signal: AbortSignal.timeout(timeoutMs)
@@ -64,8 +65,10 @@ export default async function handler(req, res, env = globalThis.process?.env ??
 
   const started = Date.now();
   let lastError;
-  for (let index = 0; index < MODELS.length; index++) {
-    const model = MODELS[index];
+  const isExamRequest = /Belge türü:\\s*Yazılı sınav ve soru taslağı/i.test(prompt);
+  const modelList = isExamRequest ? EXAM_MODELS : MODELS;
+  for (let index = 0; index < modelList.length; index++) {
+    const model = modelList[index];
     const remaining = 56000 - (Date.now() - started);
     if (remaining < 3000) break;
     try {
@@ -86,7 +89,7 @@ export default async function handler(req, res, env = globalThis.process?.env ??
       }
       // A 429 is commonly project/model quota exhaustion. Trying another model on the same project
       // can help only when that model has independent capacity; do not loop or retry the same model.
-      if (error.status === 429 && index === MODELS.length - 1) break;
+      if (error.status === 429 && index === modelList.length - 1) break;
       if (![429, 500, 502, 503, 504].includes(error.status) && error.status) break;
     }
   }
